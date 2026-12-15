@@ -17,10 +17,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function todayISO() {
         const now = new Date();
-        const local = new Date(
-            now.getTime() - now.getTimezoneOffset() * 60000
+        const istDate = new Date(
+            now.getTime() + 5.5 * 60 * 60 * 1000
         );
-        return local.toISOString().slice(0, 10);
+        return istDate.toISOString().slice(0, 10);
     }
 
     function slotLabel(hour) {
@@ -31,6 +31,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function formatRupees(amount) {
         return "₹" + Number(amount).toLocaleString("en-IN");
+    }
+
+    function quoteSummary(data) {
+        const label = data.lines.length === 1
+            ? "1 hour"
+            : data.lines.length + " hours";
+
+        return label + ": " + formatRupees(data.subtotal) +
+            " + GST " + formatRupees(data.gst) +
+            " = " + formatRupees(data.total);
     }
 
     async function api(url, options = {}) {
@@ -65,6 +75,25 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         message.textContent = text;
+    }
+
+    async function loadQuote() {
+        if (selectedHour === null) return;
+
+        try {
+            const params = new URLSearchParams({
+                court_id: courtSelect.value,
+                date: dateInput.value,
+                start_hour: selectedHour,
+                hours: hoursSelect.value
+            });
+
+            const data = await api("/api/quote?" + params.toString());
+            quote.textContent = quoteSummary(data);
+        } catch (error) {
+            showError(error);
+            quote.textContent = "";
+        }
     }
 
     async function loadCourts() {
@@ -119,7 +148,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     button.classList.add("selected");
                     selectedHour = slot.hour;
-                    quote.textContent = "Selected: " + slotLabel(slot.hour);
+                    loadQuote();
                 });
 
                 slotsDiv.appendChild(button);
@@ -275,15 +304,11 @@ document.addEventListener("DOMContentLoaded", () => {
     courtSelect.addEventListener("change", loadSlots);
     dateInput.addEventListener("change", loadSlots);
 
-    hoursSelect.addEventListener("change", () => {
-        if (selectedHour !== null) {
-            quote.textContent =
-                "Selected: " + slotLabel(selectedHour);
-        }
-    });
+    hoursSelect.addEventListener("change", loadQuote);
 
     dateInput.value = todayISO();
 
     loadCourts();
     checkLogin();
 });
+
