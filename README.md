@@ -5,7 +5,7 @@ A web application for booking sports courts, checking available slots, and manag
 
 ## Live Link
 
-Not deployed yet.
+https://jrba-fullstack-412623149024.onrender.com
 
 ## How to Run
 
