@@ -95,3 +95,17 @@ def test_quote_api(client):
     assert data["subtotal"] == 3200
     assert data["gst"] == 576
     assert data["total"] == 3776
+
+def test_booking_ending_at_10_pm_is_allowed(client):
+    response = client.get(
+        "/api/quote?court_id=1&date=2026-12-14&start_hour=21&hours=1"
+    )
+    assert response.status_code == 200
+
+
+def test_cricket_net_gst_rounds_to_68(client):
+    response = client.get(
+        "/api/quote?court_id=5&date=2026-12-14&start_hour=19&hours=1"
+    )
+    assert response.status_code == 200
+    assert response.json["gst"] == 68
