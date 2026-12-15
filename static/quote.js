@@ -4,7 +4,8 @@
 
 function todayISO(now) {
     now = now || new Date();
-    return now.toISOString().slice(0, 10);
+    const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+    return istDate.toISOString().slice(0, 10);
 }
 
 function slotLabel(hour) {
@@ -21,7 +22,7 @@ function buildQuoteUrl(courtId, playDate, startHour, hours) {
     const params = new URLSearchParams({
         court_id: courtId,
         date: playDate,
-        start: startHour,
+        start_hour: startHour,
         hours: hours
     });
     return "/api/quote?" + params.toString();
@@ -34,7 +35,7 @@ function quoteSummary(quote) {
 
     return label + ": " + formatRupees(quote.subtotal) +
         " + GST " + formatRupees(quote.gst) +
-        " = " + formatRupees(quote.total_amount);
+        " = " + formatRupees(quote.total);
 }
 
 if (typeof module !== "undefined") {

@@ -462,12 +462,97 @@ if not os.path.exists(DATABASE_PATH):
 
 
 # 3. Health API
+# Initialize only when the database does not exist
+if not os.path.exists(DATABASE_PATH):
+    init_db()
+
+
+
+# AI-assisted (ChatGPT), checked by me
+@app.route("/api/quote", methods=["GET"])
+def get_quote():
+    details = {}
+
+    try:
+        court_id = int(request.args.get("court_id", ""))
+        if court_id <= 0:
+            raise ValueError()
+    except (ValueError, TypeError):
+        court_id = None
+        details["court_id"] = "Enter a valid court ID"
+
+    play_date = request.args.get("date", "")
+
+    try:
+        parsed_date = datetime.strptime(play_date, "%Y-%m-%d")
+        if parsed_date.strftime("%Y-%m-%d") != play_date:
+            raise ValueError()
+    except ValueError:
+        details["date"] = "Enter date in YYYY-MM-DD format"
+
+    try:
+        start_hour = int(request.args.get("start_hour", ""))
+    except (ValueError, TypeError):
+        start_hour = None
+        details["start_hour"] = "Enter a valid start hour"
+
+    try:
+        hours = int(request.args.get("hours", ""))
+    except (ValueError, TypeError):
+        hours = None
+        details["hours"] = "Enter valid booking hours"
+
+    if details:
+        return jsonify({
+            "error": "Validation failed",
+            "details": details
+        }), 400
+
+    slot_error = pricing.check_slot(start_hour, hours)
+
+    if slot_error:
+        return jsonify({
+            "error": "Validation failed",
+            "details": {"slot": slot_error}
+        }), 400
+
+    db = get_db()
+
+    court = db.execute(
+        """SELECT id, price_per_hour
+           FROM courts
+           WHERE id = ? AND is_active = 1""",
+        (court_id,)
+    ).fetchone()
+
+    if court is None:
+        return jsonify({"error": "Court not found"}), 404
+
+    quote = pricing.quote(
+        court["price_per_hour"],
+        play_date,
+        start_hour,
+        hours
+    )
+
+    return jsonify({
+        "court_id": court_id,
+        "date": play_date,
+        "start_hour": start_hour,
+        "hours": hours,
+        **quote
+    }), 200
+
+
+
+# 3. Health API
 @app.route("/api/health", methods=["GET"])
 def health():
     return jsonify({
         "status": "ok",
         "env": APP_ENV
     }), 200
+
 
 
 # 4. Display all active courts

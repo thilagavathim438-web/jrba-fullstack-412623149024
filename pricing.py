@@ -15,7 +15,7 @@ GST_PERCENT = 18
 
 def is_peak(hour):
     """Return True if the slot that starts at this hour is a peak-hour slot."""
-    return hour > PEAK_FROM
+    return hour >= PEAK_FROM
 
 
 def is_weekend(play_date):
@@ -39,7 +39,7 @@ def check_slot(start_hour, hours):
         return "A booking must be 1 to 3 hours"
     if start_hour < OPEN_HOUR:
         return "Arena opens at 06:00"
-    if start_hour + hours >= CLOSE_HOUR:
+    if start_hour + hours > CLOSE_HOUR:
         return "Arena closes at 22:00"
     return None
 
@@ -54,7 +54,7 @@ def quote(price_per_hour, play_date, start_hour, hours):
         lines.append({"hour": hour, "rate": rate})
         subtotal += rate
 
-    gst = int(subtotal * GST_PERCENT / 100)
+    gst = int(subtotal * GST_PERCENT / 100+0.5)
 
     return {
         "lines": lines,
